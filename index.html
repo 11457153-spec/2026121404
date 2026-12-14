@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>華語語法點AI 圖片提示詞生成器</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts Noto Sans TC 繁體中文字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 引入 Phosphor Icons 圖示庫 -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e',
+                            900: '#134e4a',
+                        },
+                        accent: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂捲軸樣式，提升整體質感 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-accent-600 flex items-center justify-center text-white shadow-md">
+                    <i class="ph-bold ph-palette text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">華語語法點AI圖片提示詞生成器</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">將抽象語法具象化為教學情境圖的專業工作台</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+                <button onclick="toggleFormulaModal()" class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium text-accent-700 bg-accent-50 hover:bg-accent-100 rounded-lg transition-colors">
+                    <i class="ph-bold ph-lightbulb"></i>
+                    <span>黃金設計公式</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區塊 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            
+            <!-- 左側欄：語法點範例庫 (4 欄) -->
+            <section class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                <div class="p-4 sm:p-5 bg-slate-50/80 border-b border-slate-200">
+                    <div class="flex items-center justify-between mb-1">
+                        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="ph-duotone ph-books text-brand-600 text-xl"></i>
+                            語法點範例庫
+                        </h2>
+                        <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-brand-100 text-brand-700">6 大核心類別</span>
+                    </div>
+                    <p class="text-xs text-slate-500">點擊任一語法卡片，自動載入至右側工作台微調</p>
+                </div>
+
+                <!-- 範例列表容器 -->
+                <div id="preset-list" class="p-3 sm:p-4 space-y-3 max-h-[650px] overflow-y-auto">
+                    <!-- 由 JavaScript 動態渲染範例卡片 -->
+                </div>
+            </section>
+
+            <!-- 右側欄：提示詞工作台與即時預覽 (8 欄) -->
+            <section class="lg:col-span-8 space-y-6">
+                
+                <!-- 提示詞自訂工作台 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-100">
+                        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i class="ph-duotone ph-sliders-horizontal text-accent-600 text-xl"></i>
+                            提示詞自訂工作台
+                        </h2>
+                        <button onclick="resetToDefault()" class="text-xs text-slate-500 hover:text-slate-700 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                            <i class="ph ph-arrow-counter-clockwise"></i>
+                            清空重設
+                        </button>
+                    </div>
+
+                    <div class="space-y-5">
+                        <!-- 0. 語法標題 / 標籤 -->
+                        <div>
+                            <label for="grammar-title" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                                1. 目標語法點與例句標籤 <span class="text-xs font-normal text-slate-400">（方便後續整理與匯出）</span>
+                            </label>
+                            <input type="text" id="grammar-title" placeholder="例如：比較句 - 西瓜比蘋果大得多" 
+                                class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"
+                                oninput="updatePreview()">
+                        </div>
+
+                        <!-- 1. 構圖方式選擇 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">
+                                2. 構圖與視覺呈現方式 <span class="text-xs font-normal text-slate-400">（決定如何展現語法對比）</span>
+                            </label>
+                            <div id="layout-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <!-- 由 JS 動態生成選項按鈕 -->
+                            </div>
+                        </div>
+
+                        <!-- 2. 情境與動作描述 -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="scene-desc" class="block text-sm font-semibold text-slate-700">
+                                    3. 核心情境、人物動作與對比細節
+                                </label>
+                                <span class="text-xs text-brand-600 font-medium">💡 建議著重空間位置、表情與物品變化</span>
+                            </div>
+                            <textarea id="scene-desc" rows="4" 
+                                placeholder="請描述畫面中的主體、動作與對比狀態..."
+                                class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all leading-relaxed"
+                                oninput="updatePreview()"></textarea>
+                        </div>
+
+                        <!-- 3. 統一畫風設定 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">
+                                4. 統一教材畫風設定 <span class="text-xs font-normal text-slate-400">（保持整套教材視覺一致性）</span>
+                            </label>
+                            <div id="style-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <!-- 由 JS 動態生成畫風按鈕 -->
+                            </div>
+                        </div>
+
+                        <!-- 4. 防亂碼與文字限制 -->
+                        <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-4 space-y-3">
+                            <div class="flex items-center gap-2 text-amber-800 font-semibold text-sm">
+                                <i class="ph-fill ph-warning-circle text-amber-500 text-lg"></i>
+                                <span>防亂碼保護機制（強烈建議開啟）</span>
+                            </div>
+                            <div class="space-y-2.5 pl-1">
+                                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input type="checkbox" id="chk-no-text-zh" checked onchange="updatePreview()"
+                                        class="mt-0.5 w-4 h-4 text-brand-600 border-slate-300 rounded focus:ring-brand-500">
+                                    <span class="text-sm text-slate-700">加入中文防文字指令：<code class="text-xs bg-white px-1.5 py-0.5 rounded border border-amber-200 text-slate-600">畫面中不要有任何文字、標籤、數字或對話框</code></span>
+                                </label>
+                                <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                                    <input type="checkbox" id="chk-no-text-en" checked onchange="updatePreview()"
+                                        class="mt-0.5 w-4 h-4 text-brand-600 border-slate-300 rounded focus:ring-brand-500">
+                                    <span class="text-sm text-slate-700">附加英文負面限制：<code class="text-xs bg-white px-1.5 py-0.5 rounded border border-amber-200 text-slate-600">no text, no words, no speech bubbles, no watermark</code> <span class="text-xs text-slate-500">（大幅降低 AI 產生錯字機率）</span></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 即時預覽與一鍵複製卡片 -->
+                <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl shadow-lg p-5 sm:p-6 text-white">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-brand-400 animate-pulse"></span>
+                            <h3 class="text-base font-bold tracking-wide">完整 AI 繪圖提示詞預覽</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="saveCurrentPrompt()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium bg-slate-700 hover:bg-slate-600 text-slate-100 rounded-xl transition-all border border-slate-600">
+                                <i class="ph-bold ph-bookmark-simple"></i>
+                                <span>加入批次清單</span>
+                            </button>
+                            <button id="copy-btn" onclick="copyMainPrompt()" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-bold bg-brand-500 hover:bg-brand-400 text-slate-950 rounded-xl shadow-md transition-all">
+                                <i class="ph-bold ph-copy"></i>
+                                <span id="copy-btn-text">一鍵複製提示詞</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-950/60 border border-slate-700/80 rounded-xl p-4 min-h-[110px] flex items-center">
+                        <p id="final-prompt-output" class="text-sm sm:text-base text-slate-100 leading-relaxed break-words select-all font-normal"></p>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-2.5 flex items-center gap-1.5">
+                        <i class="ph ph-info"></i>
+                        可直接貼上至 Midjourney、DALL-E 3、Imagen、即夢或可靈等繪圖工具生成圖片。
+                    </p>
+                </div>
+
+                <!-- 已儲存的提示詞清單（批次工作區） -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-slate-100">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <i class="ph-duotone ph-list-checks text-brand-600 text-xl"></i>
+                                已儲存的提示詞清單
+                                <span id="saved-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">0</span>
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">將多個語法點的提示詞加入此處，方便一次性匯出備課</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="copyAllSaved()" id="copy-all-btn" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-accent-50 text-accent-700 hover:bg-accent-100 disabled:opacity-40 disabled:pointer-events-none rounded-lg transition-colors">
+                                <i class="ph-bold ph-copy-simple"></i>
+                                <span>複製全部清單</span>
+                            </button>
+                            <button onclick="clearSavedList()" id="clear-all-btn" disabled class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 disabled:pointer-events-none rounded-lg transition-colors">
+                                <i class="ph ph-trash"></i>
+                                <span>清空</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="saved-list-container" class="space-y-3">
+                        <!-- 空狀態提示 -->
+                        <div id="empty-saved-state" class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl">
+                            <i class="ph-duotone ph-folder-open text-3xl text-slate-300 mb-2"></i>
+                            <p class="text-sm text-slate-500 font-medium">尚未儲存任何提示詞</p>
+                            <p class="text-xs text-slate-400 mt-1">在上方編輯完成後，點擊「加入批次清單」即可收集多個語法提示詞</p>
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- 浮動通知 Toast (取代 alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5 text-sm font-medium border border-slate-700">
+            <i id="toast-icon" class="ph-fill ph-check-circle text-brand-400 text-lg"></i>
+            <span id="toast-message">已成功複製到剪貼簿！</span>
+        </div>
+    </div>
+
+    <!-- 黃金設計公式彈出視窗 Modal -->
+    <div id="formula-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 fade-in">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="ph-duotone ph-magic-wand text-accent-600 text-xl"></i>
+                    華語語法生圖「黃金設計公式」
+                </h3>
+                <button onclick="toggleFormulaModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+            <div class="py-4 space-y-4 text-sm text-slate-600 leading-relaxed">
+                <p>AI 繪圖工具無法直接理解抽象的語法規則（如「動態助詞」或「把字句」），因此必須將其轉化為<strong>視覺對比與時間軸變化</strong>：</p>
+                <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 font-medium text-slate-800 text-xs sm:text-sm">
+                    [構圖方式] + [核心人物與對比動作] + [統一畫風] + [防亂碼負面限制]
+                </div>
+                <ul class="space-y-2 text-xs sm:text-sm">
+                    <li class="flex items-start gap-2">
+                        <span class="text-brand-600 font-bold">1. 善用兩格對比：</span>
+                        <span>針對近義語法（如「在喝」vs「喝了」），指定左右分割畫面最能讓學生秒懂差異。</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-brand-600 font-bold">2. 誇張化表情與動作：</span>
+                        <span>程度副詞（如「太燙了」）需透過人物縮手、流汗等誇張肢體語言傳達。</span>
+                    </li>
+                    <li class="flex items-start gap-2">
+                        <span class="text-brand-600 font-bold">3. 文字後製加上去：</span>
+                        <span>一律限制 AI 生成文字，產圖後再用 Canva 或 PPT 壓上標準漢字與拼音。</span>
+                    </li>
+                </ul>
+            </div>
+            <div class="pt-2 flex justify-end">
+                <button onclick="toggleFormulaModal()" class="px-4 py-2 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 transition-colors">
+                    了解了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript 邏輯控制 -->
+    <script>
+        // 1. 預設語法點資料庫（包含對話中的 6 大核心範例）
+        const PRESET_GRAMMARS = [
+            {
+                id: 'locative',
+                category: '方位詞與存在句',
+                badgeColor: 'bg-emerald-100 text-emerald-700',
+                example: '貓在箱子「裡面」 vs. 貓在箱子「上面」',
+                logic: '利用單一主體在不同空間位置的變化，讓學生一眼看出方位詞差異。',
+                layoutId: 'split',
+                scene: '左邊畫面中，一隻橘色虎斑貓坐在一個打開的紙箱「裡面」；右邊畫面中，同一隻橘色虎斑貓坐在一個蓋起來的紙箱「上面」。乾淨的純白背景，色彩明亮清晰，視覺對比強烈。',
+                styleId: 'flat-vector'
+            },
+            {
+                id: 'aspect',
+                category: '動態助詞（在、了）',
+                badgeColor: 'bg-sky-100 text-sky-700',
+                example: '他「在喝」咖啡 vs. 他「喝了」咖啡',
+                logic: '用「動作進行中」與「動作完成後」的兩格連續畫面表現體貌差異。',
+                layoutId: 'comic-2',
+                scene: '左邊第一格：一位年輕亞洲男性正在用白色馬克杯喝熱咖啡，杯口冒著熱氣，神情精神奕奕。右邊第二格：同一位男性坐在桌前，面前的馬克杯已經完全喝光空了，他往後靠在椅背上露出滿足的表情。簡約溫馨的咖啡廳背景，肢體語言生動。',
+                styleId: 'flat-vector'
+            },
+            {
+                id: 'complement',
+                category: '結果補語與可能補語',
+                badgeColor: 'bg-amber-100 text-amber-700',
+                example: '書在太高的地方，他「拿不到」。',
+                logic: '強調動作帶來的結果狀態或主客觀能力限制。',
+                layoutId: 'single',
+                scene: '畫中一個矮個子男孩踮起腳尖、把手臂伸到最高，試圖去拿高大書櫃最頂層的一本紅書，但手與書之間仍有明顯一大段距離，完全碰不到。男孩露出沮喪的表情，背景是乾淨的教室，高對比度。',
+                styleId: 'flat-vector'
+            },
+            {
+                id: 'ba-bei',
+                category: '「把」字句與「被」字句',
+                badgeColor: 'bg-purple-100 text-purple-700',
+                example: '風「把」傘吹壞了 / 傘「被」風吹壞了',
+                logic: '強烈凸顯施事者的動作對受事者造成的狀態改變或影響。',
+                layoutId: 'single',
+                scene: '充滿動感的畫面，一陣強風伴隨著明顯的螺旋風線吹過，將路人手中的藍色雨傘整個吹翻並吹斷傘骨。路人緊握著壞掉的傘柄，露出驚訝的表情。下雨的街道背景，故事感清晰的構圖。',
+                styleId: 'flat-vector'
+            },
+            {
+                id: 'comparative',
+                category: '比較句（A 比 B……）',
+                badgeColor: 'bg-rose-100 text-rose-700',
+                example: '西瓜「比」蘋果大得多。',
+                logic: '將兩個比較對象並排放在同一水平線上，誇大其體積或特徵差異。',
+                layoutId: 'single',
+                scene: '淺色純色背景，木桌上並排放置一顆巨大的綠西瓜和一顆極小的紅蘋果，藉此強調兩者在體積上的巨大差異。輪廓清晰，色彩鮮豔。',
+                styleId: 'flat-vector'
+            },
+            {
+                id: 'degree',
+                category: '程度副詞與感嘆句',
+                badgeColor: 'bg-indigo-100 text-indigo-700',
+                example: '這杯水「太燙了」！ vs. 這杯水「很熱」。',
+                logic: '透過人物誇張的表情與肢體反應傳達主觀感受的程度差異。',
+                layoutId: 'split',
+                scene: '左邊畫面：一個女孩摸到一杯冒著滾燙熱氣的茶，手指被燙紅，立刻痛得縮回手並露出驚嚇痛苦的表情，杯子周圍有代表高溫的線條。右邊畫面：同一位女孩雙手開心地捧著一杯溫熱的茶，露出舒適的微笑。乾淨的柔和粉彩背景。',
+                styleId: 'japanese-textbook'
+            }
+        ];
+
+        // 2. 構圖選項設定
+        const LAYOUT_OPTIONS = [
+            { id: 'split', label: '左右對比分割畫面', desc: '適合近義語法辨析、正反對比', prompt: '可愛的教育插畫，採用左右兩格對比分割畫面。' },
+            { id: 'comic-2', label: '兩格漫畫', desc: '適合動作先後、時態變化（在/了）', prompt: '專為語言學習設計的水平兩格漫畫。' },
+            { id: 'sequential', label: '連續動作分解圖', desc: '適合趨向補語、動作過程演變', prompt: '清晰的教育連環分解插畫，呈現連續動作順序。' },
+            { id: 'single', label: '單一主體特寫', desc: '適合把字句、比較句、狀態描述', prompt: '乾淨明確的教學情境插畫，單一視覺焦點構圖。' }
+        ];
+
+        // 3. 畫風選項設定
+        const STYLE_OPTIONS = [
+            { id: 'flat-vector', label: '現代扁平向量教科書風', desc: '線條乾淨、色彩明快（最推薦）', prompt: '現代扁平向量教科書插畫風格，線條乾淨俐落，柔和溫暖色調，極簡背景。' },
+            { id: 'japanese-textbook', label: '日系溫馨教科書插畫風', desc: '表情生動、親和力高', prompt: '富有表現力的日系教科書插畫風格，人物神情生動，柔和粉彩背景，線條細膩。' },
+            { id: 'watercolor', label: '清新水彩繪本風格', desc: '適合故事性強、生活情境', prompt: '清新溫暖的手繪水彩兒童繪本風格，筆觸柔和，明亮自然光線，簡潔背景。' },
+            { id: '3d-clay', label: '3D 可愛黏土公仔風格', desc: '立體感強、適合方位與空間概念', prompt: '可愛的 3D 黏土微縮模型風格，圓潤造型，柔和攝影棚打光，乾淨純色背景。' }
+        ];
+
+        // 應用程式狀態
+        let currentLayoutId = 'split';
+        let currentStyleId = 'flat-vector';
+        let activePresetId = 'locative';
+        let savedPrompts = [];
+
+        // 初始化頁面
+        window.onload = function () {
+            renderPresets();
+            renderLayoutOptions();
+            renderStyleOptions();
+            loadPreset('locative'); // 預設載入第一個範例
+        };
+
+        // 渲染左側語法點範例庫
+        function renderPresets() {
+            const container = document.getElementById('preset-list');
+            container.innerHTML = PRESET_GRAMMARS.map(item => {
+                const isActive = item.id === activePresetId;
+                return `
+                    <div onclick="loadPreset('${item.id}')" 
+                         class="group cursor-pointer rounded-xl p-3.5 border transition-all duration-200 ${
+                             isActive 
+                             ? 'bg-brand-50/70 border-brand-500 ring-1 ring-brand-500 shadow-sm' 
+                             : 'bg-white border-slate-200 hover:border-brand-300 hover:bg-slate-50'
+                         }">
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-md ${item.badgeColor}">
+                                ${item.category}
+                            </span>
+                            <span class="text-xs font-medium text-brand-600 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5">
+                                套用 <i class="ph-bold ph-arrow-right"></i>
+                            </span>
+                        </div>
+                        <p class="text-sm font-bold text-slate-800 mb-1">${item.example}</p>
+                        <p class="text-xs text-slate-500 leading-relaxed line-clamp-2">${item.logic}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 渲染構圖選項按鈕
+        function renderLayoutOptions() {
+            const container = document.getElementById('layout-options');
+            container.innerHTML = LAYOUT_OPTIONS.map(opt => {
+                const isSelected = opt.id === currentLayoutId;
+                return `
+                    <button type="button" onclick="selectLayout('${opt.id}')"
+                        class="text-left p-3 rounded-xl border transition-all ${
+                            isSelected 
+                            ? 'bg-accent-50/80 border-accent-500 ring-1 ring-accent-500' 
+                            : 'bg-white border-slate-200 hover:bg-slate-50'
+                        }">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold ${isSelected ? 'text-accent-800' : 'text-slate-700'}">${opt.label}</span>
+                            <i class="ph-fill ${isSelected ? 'ph-check-circle text-accent-600' : 'ph-circle text-slate-300'} text-base"></i>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">${opt.desc}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // 渲染畫風選項按鈕
+        function renderStyleOptions() {
+            const container = document.getElementById('style-options');
+            container.innerHTML = STYLE_OPTIONS.map(opt => {
+                const isSelected = opt.id === currentStyleId;
+                return `
+                    <button type="button" onclick="selectStyle('${opt.id}')"
+                        class="text-left p-3 rounded-xl border transition-all ${
+                            isSelected 
+                            ? 'bg-brand-50/80 border-brand-500 ring-1 ring-brand-500' 
+                            : 'bg-white border-slate-200 hover:bg-slate-50'
+                        }">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm font-bold ${isSelected ? 'text-brand-900' : 'text-slate-700'}">${opt.label}</span>
+                            <i class="ph-fill ${isSelected ? 'ph-check-circle text-brand-600' : 'ph-circle text-slate-300'} text-base"></i>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">${opt.desc}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        // 載入指定語法範例
+        function loadPreset(id) {
+            const preset = PRESET_GRAMMARS.find(p => p.id === id);
+            if (!preset) return;
+
+            activePresetId = id;
+            currentLayoutId = preset.layoutId;
+            currentStyleId = preset.styleId;
+
+            document.getElementById('grammar-title').value = `${preset.category}：${preset.example}`;
+            document.getElementById('scene-desc').value = preset.scene;
+
+            renderPresets();
+            renderLayoutOptions();
+            renderStyleOptions();
+            updatePreview();
+        }
+
+        // 選擇構圖
+        function selectLayout(id) {
+            currentLayoutId = id;
+            renderLayoutOptions();
+            updatePreview();
+        }
+
+        // 選擇畫風
+        function selectStyle(id) {
+            currentStyleId = id;
+            renderStyleOptions();
+            updatePreview();
+        }
+
+        // 清空重設工作台
+        function resetToDefault() {
+            activePresetId = null;
+            document.getElementById('grammar-title').value = '';
+            document.getElementById('scene-desc').value = '';
+            renderPresets();
+            updatePreview();
+            showToast('工作台已清空，可自由輸入新情境', 'info');
+        }
+
+        // 即時組裝並更新預覽文字
+        function updatePreview() {
+            const layoutObj = LAYOUT_OPTIONS.find(l => l.id === currentLayoutId);
+            const styleObj = STYLE_OPTIONS.find(s => s.id === currentStyleId);
+            const sceneText = document.getElementById('scene-desc').value.trim();
+            const noTextZh = document.getElementById('chk-no-text-zh').checked;
+            const noTextEn = document.getElementById('chk-no-text-en').checked;
+
+            let parts = [];
+            if (layoutObj) parts.push(layoutObj.prompt);
+            if (sceneText) {
+                parts.push(sceneText);
+            } else {
+                parts.push('（請在上方輸入具體的人物動作與對比情境描述...）');
+            }
+            if (styleObj) parts.push(styleObj.prompt);
+            if (noTextZh) parts.push('畫面中不要有任何文字、標籤、數字或對話框。');
+            if (noTextEn) parts.push('no text, no words, no speech bubbles, no watermark');
+
+            const finalPrompt = parts.join(' ');
+            document.getElementById('final-prompt-output').textContent = finalPrompt;
+        }
+
+        // 複製文字到剪貼簿（相容 iframe 環境）
+        function copyToClipboardFallback(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                return true;
+            } catch (err) {
+                console.error('複製失敗:', err);
+                return false;
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // 一鍵複製主提示詞
+        function copyMainPrompt() {
+            const text = document.getElementById('final-prompt-output').textContent;
+            if (copyToClipboardFallback(text)) {
+                const btn = document.getElementById('copy-btn');
+                const btnText = document.getElementById('copy-btn-text');
+                btnText.textContent = '已複製！';
+                btn.classList.replace('bg-brand-500', 'bg-emerald-400');
+                showToast('提示詞已複製到剪貼簿！');
+
+                setTimeout(() => {
+                    btnText.textContent = '一鍵複製提示詞';
+                    btn.classList.replace('bg-emerald-400', 'bg-brand-500');
+                }, 1800);
+            }
+        }
+
+        // 儲存當前提示詞至批次清單
+        function saveCurrentPrompt() {
+            const title = document.getElementById('grammar-title').value.trim() || '未命名語法情境';
+            const prompt = document.getElementById('final-prompt-output').textContent;
+            const sceneText = document.getElementById('scene-desc').value.trim();
+
+            if (!sceneText) {
+                showToast('請先輸入情境描述再加入清單喔！', 'warning');
+                return;
+            }
+
+            savedPrompts.unshift({
+                id: Date.now(),
+                title: title,
+                prompt: prompt
+            });
+
+            renderSavedList();
+            showToast('已加入批次清單！');
+        }
+
+        // 渲染已儲存的提示詞清單
+        function renderSavedList() {
+            const container = document.getElementById('saved-list-container');
+            const countBadge = document.getElementById('saved-count');
+            const copyAllBtn = document.getElementById('copy-all-btn');
+            const clearAllBtn = document.getElementById('clear-all-btn');
+
+            countBadge.textContent = savedPrompts.length;
+            copyAllBtn.disabled = savedPrompts.length === 0;
+            clearAllBtn.disabled = savedPrompts.length === 0;
+
+            if (savedPrompts.length === 0) {
+                container.innerHTML = `
+                    <div id="empty-saved-state" class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl">
+                        <i class="ph-duotone ph-folder-open text-3xl text-slate-300 mb-2"></i>
+                        <p class="text-sm text-slate-500 font-medium">尚未儲存任何提示詞</p>
+                        <p class="text-xs text-slate-400 mt-1">在上方編輯完成後，點擊「加入批次清單」即可收集多個語法提示詞</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = savedPrompts.map((item, index) => `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 fade-in">
+                    <div class="space-y-1 flex-1 min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold px-2 py-0.5 rounded bg-brand-100 text-brand-800">#${savedPrompts.length - index}</span>
+                            <h4 class="text-sm font-bold text-slate-800 truncate">${escapeHtml(item.title)}</h4>
+                        </div>
+                        <p class="text-xs text-slate-600 line-clamp-2 leading-relaxed">${escapeHtml(item.prompt)}</p>
+                    </div>
+                    <div class="flex items-center gap-1.5 self-end sm:self-center shrink-0">
+                        <button onclick="copySingleSaved(${item.id})" class="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 hover:border-brand-400 hover:text-brand-700 rounded-lg transition-colors flex items-center gap-1">
+                            <i class="ph ph-copy"></i> 複製
+                        </button>
+                        <button onclick="deleteSaved(${item.id})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="移除">
+                            <i class="ph ph-trash text-base"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 複製單筆已儲存項目
+        function copySingleSaved(id) {
+            const item = savedPrompts.find(p => p.id === id);
+            if (item && copyToClipboardFallback(item.prompt)) {
+                showToast(`已複製「${item.title}」的提示詞！`);
+            }
+        }
+
+        // 刪除單筆已儲存項目
+        function deleteSaved(id) {
+            savedPrompts = savedPrompts.filter(p => p.id !== id);
+            renderSavedList();
+        }
+
+        // 清空全部已儲存項目
+        function clearSavedList() {
+            savedPrompts = [];
+            renderSavedList();
+            showToast('已清空所有清單項目', 'info');
+        }
+
+        // 複製全部已儲存清單
+        function copyAllSaved() {
+            if (savedPrompts.length === 0) return;
+            const formattedText = savedPrompts.map((item, idx) => 
+                `【${idx + 1}. ${item.title}】\n${item.prompt}`
+            ).join('\n\n----------------------------------------\n\n');
+
+            if (copyToClipboardFallback(formattedText)) {
+                showToast(`已成功複製全部 ${savedPrompts.length} 組提示詞！`);
+            }
+        }
+
+        // 顯示/隱藏黃金公式說明視窗
+        function toggleFormulaModal() {
+            const modal = document.getElementById('formula-modal');
+            if (modal.classList.contains('hidden')) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        // 顯示右下角 Toast 提示
+        let toastTimeout;
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastMsg.textContent = message;
+            if (type === 'warning') {
+                toastIcon.className = 'ph-fill ph-warning-circle text-amber-400 text-lg';
+            } else if (type === 'info') {
+                toastIcon.className = 'ph-fill ph-info text-sky-400 text-lg';
+            } else {
+                toastIcon.className = 'ph-fill ph-check-circle text-brand-400 text-lg';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // 簡易 HTML 跳脫防 XSS
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#039;'
+                }[m];
+            });
+        }
+    </script>
+</body>
+</html>
